@@ -58,24 +58,35 @@ export const productImageInputSchema = z.object({
   sortOrder: z.coerce.number().int().min(0).default(0),
 });
 
-export const productInputSchema = z.object({
-  categoryId: z.string().uuid().nullable().optional(),
-  name: z.string().trim().min(2).max(140),
-  slug: slugSchema,
-  sku: z.string().trim().min(2).max(60),
-  shortDescription: z.string().trim().max(300).default(""),
-  description: z.string().trim().max(10_000).default(""),
-  specs: z.record(z.string(), z.string()).default({}),
-  priceRupees: z.coerce.number().min(0).max(10_000_000),
-  compareAtPriceRupees: z.coerce.number().min(0).max(10_000_000).nullable().optional(),
-  taxRateBps: z.coerce.number().int().min(0).max(2800).default(1800),
-  isActive: z.boolean().default(true),
-  isFeatured: z.boolean().default(false),
-  isBestSeller: z.boolean().default(false),
-  isNewArrival: z.boolean().default(false),
-  collectionTag: z.string().trim().max(60).nullable().optional(),
-  seoTitle: z.string().trim().max(120).nullable().optional(),
-  seoDescription: z.string().trim().max(320).nullable().optional(),
-  variants: z.array(productVariantInputSchema).min(1, "Add at least one variant."),
-  images: z.array(productImageInputSchema).default([]),
-});
+export const productInputSchema = z
+  .object({
+    categoryId: z.string().uuid().nullable().optional(),
+    name: z.string().trim().min(2).max(140),
+    slug: slugSchema,
+    sku: z.string().trim().min(2).max(60),
+    shortDescription: z.string().trim().max(300).default(""),
+    description: z.string().trim().max(10_000).default(""),
+    specs: z.record(z.string(), z.string()).default({}),
+    priceRupees: z.coerce.number().min(0).max(10_000_000),
+    compareAtPriceRupees: z.coerce.number().min(0).max(10_000_000).nullable().optional(),
+    taxRateBps: z.coerce.number().int().min(0).max(2800).default(1800),
+    isActive: z.boolean().default(true),
+    isFeatured: z.boolean().default(false),
+    isBestSeller: z.boolean().default(false),
+    isNewArrival: z.boolean().default(false),
+    collectionTag: z.string().trim().max(60).nullable().optional(),
+    seoTitle: z.string().trim().max(120).nullable().optional(),
+    seoDescription: z.string().trim().max(320).nullable().optional(),
+    variants: z.array(productVariantInputSchema).min(1, "Add at least one variant."),
+    images: z.array(productImageInputSchema).default([]),
+  })
+  .refine(
+    (data) =>
+      data.compareAtPriceRupees == null ||
+      data.compareAtPriceRupees >= data.priceRupees,
+    {
+      path: ["compareAtPriceRupees"],
+      message:
+        "Original / MRP price must be greater than or equal to the selling price (or leave it blank).",
+    }
+  );

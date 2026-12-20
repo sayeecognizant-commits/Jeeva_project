@@ -61,6 +61,18 @@ export function NewProductForm({ categories }: { categories: CategorySummary[] }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const sellingPrice = Number(priceRupees);
+    const mrpPrice = compareAtRupees ? Number(compareAtRupees) : null;
+    if (mrpPrice !== null && mrpPrice < sellingPrice) {
+      toast({
+        title: "Invalid MRP price",
+        description:
+          "Original / MRP price must be greater than or equal to the selling price, or leave it blank.",
+        variant: "error",
+      });
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
@@ -154,7 +166,14 @@ export function NewProductForm({ categories }: { categories: CategorySummary[] }
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input label="Selling Price (₹)" type="number" required min="0" value={priceRupees} onChange={(e) => setPriceRupees(e.target.value)} />
-          <Input label="Original / MRP Price (₹, Optional)" type="number" min="0" value={compareAtRupees} onChange={(e) => setCompareAtRupees(e.target.value)} />
+          <Input
+            label="Original / MRP Price (₹, Optional)"
+            type="number"
+            min="0"
+            value={compareAtRupees}
+            onChange={(e) => setCompareAtRupees(e.target.value)}
+            hint="Leave blank, or enter a value ≥ selling price to show a discount badge."
+          />
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex-1">

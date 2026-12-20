@@ -41,7 +41,21 @@ export async function POST(request: Request) {
       .single();
 
     if (error || !product) {
-      throw new AppError(400, "PRODUCT_CREATE_FAILED", error?.message ?? "Could not create product.");
+      if (error?.code === "23505") {
+        throw new AppError(
+          409,
+          "DUPLICATE_PRODUCT",
+          "A product with this slug or SKU already exists."
+        );
+      }
+      if (error?.code === "23514") {
+        throw new AppError(
+          400,
+          "INVALID_PRODUCT_PRICING",
+          "Original / MRP price must be greater than or equal to the selling price."
+        );
+      }
+      throw new AppError(400, "PRODUCT_CREATE_FAILED", "Could not create product.");
     }
 
     for (const v of body.variants) {
