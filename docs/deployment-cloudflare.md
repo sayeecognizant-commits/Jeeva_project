@@ -22,6 +22,14 @@
 
 ## 3. Cloudflare Workers Setup (OpenNext)
 
+### Option A: Cloudflare Workers Builds (Git Integration Dashboard)
+In **Cloudflare Dashboard → Workers & Pages → your Worker → Settings → Build**:
+- **Build command:** `npm run cf:build` *(NOT `npm run build`, which skips compiling `.open-next/`)*
+- **Deploy command:** `npx wrangler deploy --env=""` *(for top-level `coref-commerce`, or `--env staging` / `--env production`)*
+- Add all **Variables & Secrets** (`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RESEND_API_KEY`, `CART_COOKIE_SECRET`).
+
+### Option B: GitHub Actions CLI Deploy
+
 1. Install/verify Wrangler authentication (`npx wrangler login`).
 2. Add **server-only secrets** to each Worker environment:
    ```bash
