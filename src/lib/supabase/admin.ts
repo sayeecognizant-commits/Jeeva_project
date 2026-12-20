@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { AppError } from "@/lib/security/errors";
 import type { Database } from "@/types/database";
 
 /**
@@ -13,8 +14,10 @@ export function createSupabaseAdminClient() {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !serviceKey) {
-    throw new Error(
-      "Supabase admin client is not configured. Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
+    throw new AppError(
+      503,
+      "DB_NOT_CONFIGURED",
+      "Server database key (SUPABASE_SERVICE_ROLE_KEY) is not configured in this environment."
     );
   }
 
