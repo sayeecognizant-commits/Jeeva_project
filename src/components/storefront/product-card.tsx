@@ -22,7 +22,7 @@ export function ProductCard({ product }: { product: ProductView }) {
   return (
     <article className="group flex flex-col">
       <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[2px] border border-border bg-surface-subtle">
-        <Link href={`/products/${product.slug}`} className="block h-full w-full">
+        <Link href={`/products/${product.slug}`} className="relative block h-full w-full">
           {primaryImage ? (
             <Image
               src={primaryImage.url}
