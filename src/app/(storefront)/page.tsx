@@ -117,14 +117,14 @@ export default async function HomePage() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px] border border-border bg-surface-subtle lg:aspect-[5/4]">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px] border border-border bg-surface lg:aspect-[5/4]">
               <Image
-                src="/images/hero-workspace.jpg"
-                alt="Minimalist COREF workspace setup with felt desk mat and aluminum hardware"
+                src="/images/hero-shipping.jpg"
+                alt="Direct shipping from China to India"
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover"
+                className="object-contain p-4"
               />
             </div>
           </div>
