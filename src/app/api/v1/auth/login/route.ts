@@ -24,6 +24,14 @@ export async function POST(request: Request) {
     });
 
     if (error || !data.user) {
+      const msg = error?.message?.toLowerCase() ?? "";
+      if (msg.includes("email not confirmed")) {
+        throw new AppError(
+          403,
+          "EMAIL_NOT_CONFIRMED",
+          "This account email is not confirmed yet. Click the verification link in your inbox or activate it in Supabase Auth."
+        );
+      }
       throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password.");
     }
 
