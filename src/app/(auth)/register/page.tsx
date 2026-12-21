@@ -19,12 +19,14 @@ export default function RegisterPage() {
   });
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
   const [needsConfirmation, setNeedsConfirmation] = React.useState(false);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setFieldErrors({});
     try {
       const res = await fetch("/api/v1/auth/register", {
         method: "POST",
@@ -34,9 +36,16 @@ export default function RegisterPage() {
       const json = (await res.json()) as {
         ok: boolean;
         data?: { requiresEmailVerification?: boolean };
-        error?: { message?: string };
+        error?: { message?: string; details?: Record<string, string[]> };
       };
       if (!res.ok || !json.ok) {
+        if (json.error?.details) {
+          const next: Record<string, string> = {};
+          for (const [k, v] of Object.entries(json.error.details)) {
+            if (v[0]) next[k] = v[0];
+          }
+          setFieldErrors(next);
+        }
         setError(json.error?.message ?? "Could not create account.");
         return;
       }
@@ -60,7 +69,7 @@ export default function RegisterPage() {
         <p className="font-mono text-xs uppercase tracking-[0.14em] text-success">
           Verify Your Email
         </p>
-        <h1 className="text-xl font-semibold text-ink">Check your inbox</h1>
+        <h1 className="font-serif text-2xl font-medium text-ink">Check your inbox</h1>
         <p className="text-sm text-ink-secondary">
           We sent a verification link to <strong>{form.email}</strong>. Click it to activate your
           COREF account.
@@ -75,9 +84,9 @@ export default function RegisterPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Create account</h1>
+        <h1 className="font-serif text-3xl font-medium tracking-tight text-ink">Create account</h1>
         <p className="mt-1.5 text-sm text-ink-secondary">
-          Save addresses, track orders, and check out faster.
+          Save enquiries, track orders, and manage your profile.
         </p>
       </div>
       {error && (
@@ -90,6 +99,7 @@ export default function RegisterPage() {
           label="Full Name"
           required
           value={form.fullName}
+          error={fieldErrors.fullName}
           onChange={(e) => setForm({ ...form, fullName: e.target.value })}
           placeholder="Divya Menon"
         />
@@ -98,20 +108,24 @@ export default function RegisterPage() {
           type="email"
           required
           value={form.email}
+          error={fieldErrors.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
           placeholder="you@example.in"
         />
         <Input
           label="Indian Mobile (Optional)"
           value={form.phone}
+          error={fieldErrors.phone}
           onChange={(e) => setForm({ ...form, phone: e.target.value })}
           placeholder="9876543210"
+          hint="10 digits, optional +91 or leading 0."
         />
         <Input
           label="Password"
           type="password"
           required
           value={form.password}
+          error={fieldErrors.password}
           onChange={(e) => setForm({ ...form, password: e.target.value })}
           hint="Minimum 8 characters with letters and numbers."
         />
@@ -120,6 +134,7 @@ export default function RegisterPage() {
           type="password"
           required
           value={form.confirmPassword}
+          error={fieldErrors.confirmPassword}
           onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
         />
         <Button type="submit" variant="primary" size="lg" className="w-full" isLoading={loading}>

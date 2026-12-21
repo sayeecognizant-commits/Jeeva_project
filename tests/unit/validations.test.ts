@@ -5,6 +5,7 @@ import { checkoutSchema } from "@/validations/commerce";
 describe("Indian commerce Zod validation", () => {
   it("normalizes valid Indian mobile numbers to +91 format", () => {
     expect(indianPhoneSchema.parse("9876543210")).toBe("+919876543210");
+    expect(indianPhoneSchema.parse("09876543210")).toBe("+919876543210");
     expect(indianPhoneSchema.parse("+91 98765 43210")).toBe("+919876543210");
     expect(indianPhoneSchema.safeParse("1234567890").success).toBe(false);
   });
