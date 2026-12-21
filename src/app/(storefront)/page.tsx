@@ -103,7 +103,7 @@ export default async function HomePage() {
             <dl className="grid grid-cols-3 gap-4 border-t border-border pt-6 text-xs">
               <div>
                 <dt className="font-mono uppercase tracking-[0.1em] text-ink-muted">Shipping</dt>
-                <dd className="mt-1 font-medium text-ink">Free ₹2,999+</dd>
+                <dd className="mt-1 font-medium text-ink">Directly Import from China</dd>
               </div>
               <div>
                 <dt className="font-mono uppercase tracking-[0.1em] text-ink-muted">Warranty</dt>
