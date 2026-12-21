@@ -84,8 +84,7 @@ export function NewProductForm({ categories }: { categories: CategorySummary[] }
     if (!rawFile) return;
 
     setUploading(true);
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 30_000);
+    let stage = "preparing image";
 
     try {
       let fileToUpload = rawFile;
@@ -100,7 +99,8 @@ export function NewProductForm({ categories }: { categories: CategorySummary[] }
         if (isHeic) {
           toast({
             title: "HEIC format not supported by this browser",
-            description: "Export the photo as JPG, PNG, or WebP (or open in Safari on Mac) and try again.",
+            description:
+              "Export the photo as JPG, PNG, or WebP (or open in Safari on Mac) and try again.",
             variant: "error",
           });
           return;
@@ -116,51 +116,94 @@ export function NewProductForm({ categories }: { categories: CategorySummary[] }
         return;
       }
 
-      const fd = new FormData();
-      fd.append("file", fileToUpload, fileToUpload.name || "upload.jpg");
-      fd.append("bucket", "products");
-
-      const res = await fetch("/api/v1/admin/uploads", {
-        method: "POST",
-        body: fd,
-        signal: controller.signal,
-      });
-
-      const rawText = await res.text();
-      let json: { ok?: boolean; data?: { url: string }; error?: { message?: string } } = {};
+      // Step 1: Request a short-lived signed upload URL (tiny JSON, bypasses Worker FormData buffering)
+      stage = "requesting upload permission";
+      const signController = new AbortController();
+      const signTimer = window.setTimeout(() => signController.abort(), 15_000);
+      let signRes: Response;
       try {
-        json = JSON.parse(rawText);
+        signRes = await fetch("/api/v1/admin/uploads/signed-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            bucket: "products",
+            fileName: fileToUpload.name || "product.jpg",
+            contentType: fileToUpload.type || "",
+            sizeBytes: fileToUpload.size,
+          }),
+          signal: signController.signal,
+        });
+      } finally {
+        window.clearTimeout(signTimer);
+      }
+
+      const signText = await signRes.text();
+      let signJson: {
+        ok?: boolean;
+        data?: { signedUrl: string; contentType: string; publicUrl: string };
+        error?: { message?: string };
+      } = {};
+      try {
+        signJson = JSON.parse(signText);
       } catch {
         toast({
-          title: `Upload failed (${res.status})`,
-          description: "The server returned an unexpected response. Try a smaller JPG/PNG image.",
+          title: `Upload setup failed (${signRes.status})`,
+          description: "Could not initialize upload URL. Please try again.",
           variant: "error",
         });
         return;
       }
 
-      if (!res.ok || !json.ok || !json.data) {
+      if (!signRes.ok || !signJson.ok || !signJson.data) {
         toast({
-          title: "Upload failed",
-          description: json.error?.message ?? `Server responded with HTTP ${res.status}.`,
+          title: "Upload setup failed",
+          description: signJson.error?.message ?? `Server responded with HTTP ${signRes.status}.`,
           variant: "error",
         });
         return;
       }
 
-      setImageUrl(json.data.url);
+      // Step 2: Upload binary DIRECTLY from browser to Supabase Storage (fast & reliable on Mac/Safari/Windows)
+      stage = "uploading directly to storage";
+      const putController = new AbortController();
+      const putTimer = window.setTimeout(() => putController.abort(), 45_000);
+      let putRes: Response;
+      try {
+        putRes = await fetch(signJson.data.signedUrl, {
+          method: "PUT",
+          headers: {
+            "Content-Type": signJson.data.contentType,
+            "x-upsert": "false",
+          },
+          body: fileToUpload,
+          signal: putController.signal,
+        });
+      } finally {
+        window.clearTimeout(putTimer);
+      }
+
+      if (!putRes.ok) {
+        const errText = await putRes.text().catch(() => "");
+        toast({
+          title: `Storage upload failed (${putRes.status})`,
+          description: errText ? errText.slice(0, 140) : "Supabase Storage rejected the upload.",
+          variant: "error",
+        });
+        return;
+      }
+
+      setImageUrl(signJson.data.publicUrl);
       toast({ title: "Image uploaded to Supabase Storage", variant: "success" });
     } catch (err) {
       const isTimeout = err instanceof DOMException && err.name === "AbortError";
       toast({
         title: isTimeout ? "Upload timed out" : "Upload failed",
         description: isTimeout
-          ? "The upload took longer than 30 seconds. Try a smaller JPG/PNG or check your connection."
-          : "Could not upload the file. Check your browser console/network tab for details.",
+          ? `Timed out while ${stage}. Check your connection or try a smaller JPG.`
+          : `Failed while ${stage}. Please check your connection and try again.`,
         variant: "error",
       });
     } finally {
-      window.clearTimeout(timeoutId);
       input.value = "";
       setUploading(false);
     }
