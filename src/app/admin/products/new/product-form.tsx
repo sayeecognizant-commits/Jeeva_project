@@ -32,29 +32,136 @@ export function NewProductForm({ categories }: { categories: CategorySummary[] }
     { sku: "", title: "Standard", priceRupees: "2499", quantityOnHand: "25" },
   ]);
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
+  const compressAndConvertImage = async (file: File): Promise<File> => {
+    const lowerName = file.name.toLowerCase();
+    const lowerType = file.type.toLowerCase();
+    const isHeic =
+      lowerType.includes("heic") ||
+      lowerType.includes("heif") ||
+      lowerName.endsWith(".heic") ||
+      lowerName.endsWith(".heif");
+    const needsResize = file.size > 2.5 * 1024 * 1024;
+
+    if (!isHeic && !needsResize) return file;
+
+    // Decode via Image object (Safari on macOS decodes HEIC natively; oversized Mac Retina PNGs shrink fast).
+    const objectUrl = URL.createObjectURL(file);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("bucket", "products");
-      const res = await fetch("/api/v1/admin/uploads", { method: "POST", body: fd });
-      const json = (await res.json()) as {
-        ok: boolean;
-        data?: { url: string };
-        error?: { message?: string };
-      };
-      if (!res.ok || !json.ok || !json.data) {
-        toast({ title: "Upload failed", description: json.error?.message, variant: "error" });
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new window.Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("BROWSER_CANNOT_DECODE"));
+        el.src = objectUrl;
+      });
+
+      const maxEdge = 1800;
+      const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const width = Math.max(1, Math.round((img.naturalWidth || maxEdge) * scale));
+      const height = Math.max(1, Math.round((img.naturalHeight || maxEdge) * scale));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("CANVAS_UNAVAILABLE");
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", 0.86)
+      );
+      if (!blob) throw new Error("ENCODE_FAILED");
+
+      const baseName = file.name.replace(/\.[^.]+$/, "") || "product-image";
+      return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const rawFile = input.files?.[0];
+    if (!rawFile) return;
+
+    setUploading(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 30_000);
+
+    try {
+      let fileToUpload = rawFile;
+      try {
+        fileToUpload = await compressAndConvertImage(rawFile);
+      } catch {
+        const isHeic =
+          rawFile.type.toLowerCase().includes("heic") ||
+          rawFile.type.toLowerCase().includes("heif") ||
+          rawFile.name.toLowerCase().endsWith(".heic") ||
+          rawFile.name.toLowerCase().endsWith(".heif");
+        if (isHeic) {
+          toast({
+            title: "HEIC format not supported by this browser",
+            description: "Export the photo as JPG, PNG, or WebP (or open in Safari on Mac) and try again.",
+            variant: "error",
+          });
+          return;
+        }
+      }
+
+      if (fileToUpload.size > 5 * 1024 * 1024) {
+        toast({
+          title: "Image too large",
+          description: "Please upload an image under 5 MB.",
+          variant: "error",
+        });
         return;
       }
+
+      const fd = new FormData();
+      fd.append("file", fileToUpload, fileToUpload.name || "upload.jpg");
+      fd.append("bucket", "products");
+
+      const res = await fetch("/api/v1/admin/uploads", {
+        method: "POST",
+        body: fd,
+        signal: controller.signal,
+      });
+
+      const rawText = await res.text();
+      let json: { ok?: boolean; data?: { url: string }; error?: { message?: string } } = {};
+      try {
+        json = JSON.parse(rawText);
+      } catch {
+        toast({
+          title: `Upload failed (${res.status})`,
+          description: "The server returned an unexpected response. Try a smaller JPG/PNG image.",
+          variant: "error",
+        });
+        return;
+      }
+
+      if (!res.ok || !json.ok || !json.data) {
+        toast({
+          title: "Upload failed",
+          description: json.error?.message ?? `Server responded with HTTP ${res.status}.`,
+          variant: "error",
+        });
+        return;
+      }
+
       setImageUrl(json.data.url);
       toast({ title: "Image uploaded to Supabase Storage", variant: "success" });
-    } catch {
-      toast({ title: "Upload failed", variant: "error" });
+    } catch (err) {
+      const isTimeout = err instanceof DOMException && err.name === "AbortError";
+      toast({
+        title: isTimeout ? "Upload timed out" : "Upload failed",
+        description: isTimeout
+          ? "The upload took longer than 30 seconds. Try a smaller JPG/PNG or check your connection."
+          : "Could not upload the file. Check your browser console/network tab for details.",
+        variant: "error",
+      });
     } finally {
+      window.clearTimeout(timeoutId);
+      input.value = "";
       setUploading(false);
     }
   };
@@ -185,10 +292,20 @@ export function NewProductForm({ categories }: { categories: CategorySummary[] }
               placeholder="https://..."
             />
           </div>
-          <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[2px] border border-border-strong bg-canvas px-4 text-xs font-medium text-ink hover:bg-surface-subtle">
+          <label
+            className={`inline-flex h-11 items-center gap-2 rounded-[2px] border border-border-strong bg-canvas px-4 text-xs font-medium text-ink transition-colors ${
+              uploading ? "cursor-wait opacity-60" : "cursor-pointer hover:bg-surface-subtle"
+            }`}
+          >
             <Upload className="h-4 w-4" />
             {uploading ? "Uploading..." : "Upload File"}
-            <input type="file" accept="image/*" className="sr-only" onChange={handleImageUpload} />
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif"
+              disabled={uploading}
+              className="sr-only"
+              onChange={handleImageUpload}
+            />
           </label>
         </div>
         <div className="flex flex-wrap gap-6 pt-2 text-sm">
