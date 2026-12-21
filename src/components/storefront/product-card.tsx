@@ -2,76 +2,55 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Plus } from "lucide-react";
-import { formatINR, calculateDiscountPercent } from "@/lib/utils/currency";
-import { Badge } from "@/components/ui/badge";
-import { useCart } from "@/hooks/use-cart";
+import { ArrowRight } from "lucide-react";
 import type { ProductView } from "@/types/domain";
 
+/**
+ * Enquiry-first luxury product card.
+ * Intentionally omits fabricated prices — directs buyers to View Details or Enquire Now.
+ */
 export function ProductCard({ product }: { product: ProductView }) {
-  const { addItem, isMutating } = useCart();
   const primaryImage = product.images[0];
-  const discountPct = calculateDiscountPercent(
-    product.pricePaise,
-    product.compareAtPricePaise
-  );
-  const firstInStockVariant = product.variants.find(
-    (v) => v.quantityAvailable > 0 || v.allowBackorder
-  );
+  const enquiryParams = new URLSearchParams({
+    type: "product",
+    product: product.name,
+    code: product.sku,
+    ...(product.categoryName ? { category: product.categoryName } : {}),
+  });
 
   return (
-    <article className="group flex flex-col">
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[2px] border border-border bg-surface-subtle">
+    <article className="group flex h-full flex-col bg-surface border border-border transition-colors duration-200 hover:border-border-strong">
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface-subtle">
         <Link href={`/products/${product.slug}`} className="relative block h-full w-full">
           {primaryImage ? (
             <Image
               src={primaryImage.url}
-              alt={primaryImage.altText}
+              alt={primaryImage.altText || product.name}
               fill
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+              className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center font-mono text-xs tracking-[0.2em] text-ink-muted">
+            <div className="flex h-full w-full items-center justify-center font-serif text-lg tracking-[0.2em] text-ink-muted">
               COREF
             </div>
           )}
         </Link>
-
-        {/* Top Badges */}
-        <div className="pointer-events-none absolute left-2.5 top-2.5 flex flex-col gap-1.5">
-          {!product.inStock && <Badge variant="danger">Sold out</Badge>}
-          {product.inStock && discountPct > 0 && (
-            <Badge variant="accent">−{discountPct}%</Badge>
-          )}
-          {product.inStock && product.isNewArrival && discountPct === 0 && (
-            <Badge variant="default">New</Badge>
-          )}
-        </div>
-
-        {/* Quick Add Button (single tap for default available variant) */}
-        {product.inStock && firstInStockVariant && (
-          <button
-            type="button"
-            disabled={isMutating}
-            onClick={() => void addItem(firstInStockVariant.id, 1)}
-            aria-label={`Quick add ${product.name} to cart`}
-            className="absolute bottom-2.5 right-2.5 inline-flex h-9 items-center gap-1.5 rounded-[2px] border border-ink/10 bg-surface/95 px-3 text-xs font-medium text-ink shadow-sm backdrop-blur-sm opacity-100 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all duration-150 hover:bg-ink hover:text-ink-inverse cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add
-          </button>
+        {product.sku && (
+          <span className="pointer-events-none absolute left-3 top-3 bg-surface/92 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-ink backdrop-blur-sm border border-border">
+            {product.sku}
+          </span>
         )}
       </div>
 
-      <div className="mt-3 flex flex-1 flex-col justify-between gap-1.5">
-        <div>
+      <div className="flex flex-1 flex-col justify-between p-5">
+        <div className="space-y-1.5">
           {product.categoryName && (
-            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-accent">
               {product.categoryName}
             </p>
           )}
-          <h3 className="mt-0.5 text-sm font-medium text-ink leading-snug">
+          <h3 className="font-serif text-xl font-medium leading-snug text-ink">
             <Link
               href={`/products/${product.slug}`}
               className="hover:text-accent transition-colors"
@@ -79,18 +58,27 @@ export function ProductCard({ product }: { product: ProductView }) {
               {product.name}
             </Link>
           </h3>
+          {product.shortDescription && (
+            <p className="line-clamp-2 pt-1 text-xs leading-relaxed text-ink-secondary">
+              {product.shortDescription}
+            </p>
+          )}
         </div>
 
-        <div className="flex items-baseline gap-2 pt-0.5">
-          <span className="font-mono text-sm font-medium tabular-nums text-ink">
-            {formatINR(product.pricePaise)}
-          </span>
-          {product.compareAtPricePaise &&
-            product.compareAtPricePaise > product.pricePaise && (
-              <span className="font-mono text-xs tabular-nums text-ink-muted line-through">
-                {formatINR(product.compareAtPricePaise)}
-              </span>
-            )}
+        <div className="mt-5 grid grid-cols-2 gap-2 border-t border-border pt-4">
+          <Link
+            href={`/products/${product.slug}`}
+            className="inline-flex h-9 items-center justify-center border border-border-strong px-2 text-[11px] font-medium uppercase tracking-[0.08em] text-ink hover:border-ink hover:bg-canvas transition-colors"
+          >
+            View Details
+          </Link>
+          <Link
+            href={`/contact?${enquiryParams.toString()}`}
+            className="inline-flex h-9 items-center justify-center gap-1 bg-ink px-2 text-[11px] font-medium uppercase tracking-[0.08em] text-ink-inverse hover:bg-accent transition-colors"
+          >
+            Enquire Now
+            <ArrowRight className="h-3 w-3" />
+          </Link>
         </div>
       </div>
     </article>

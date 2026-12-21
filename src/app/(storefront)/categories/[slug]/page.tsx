@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { getCategories, getCategoryBySlug, getProducts } from "@/services/catalog.service";
+import { ArrowRight } from "lucide-react";
+import { SHOWROOM_CATEGORIES } from "@/config/site";
+import { getCategoryBySlug, getProducts } from "@/services/catalog.service";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { CatalogFilters } from "@/components/storefront/catalog-filters";
 import { ProductCard } from "@/components/storefront/product-card";
 import { EmptyState } from "@/components/ui/states";
 
@@ -15,64 +16,81 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const cat = await getCategoryBySlug(slug);
-  if (!cat) return { title: "Category" };
+  const staticCat = SHOWROOM_CATEGORIES.find((c) => c.slug === slug);
+  if (staticCat) {
+    return {
+      title: `${staticCat.name} — Imported Luxury Collection`,
+      description: staticCat.description,
+    };
+  }
+  const dbCat = await getCategoryBySlug(slug);
+  if (!dbCat) return { title: "Collection" };
   return {
-    title: cat.seoTitle || cat.name,
-    description: cat.seoDescription || cat.description,
+    title: dbCat.seoTitle || dbCat.name,
+    description: dbCat.seoDescription || dbCat.description,
   };
 }
 
 export default async function CategoryDetailPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { slug } = await params;
-  const sp = await searchParams;
-  const category = await getCategoryBySlug(slug);
-  if (!category) notFound();
+  const staticCat = SHOWROOM_CATEGORIES.find((c) => c.slug === slug);
+  const dbCat = await getCategoryBySlug(slug);
 
-  const [categoriesRes, productsRes] = await Promise.all([
-    getCategories(),
-    getProducts({
-      category: slug,
-      page: Number(sp.page ?? 1) || 1,
-      minPrice: sp.minPrice ? Number(sp.minPrice) : undefined,
-      maxPrice: sp.maxPrice ? Number(sp.maxPrice) : undefined,
-      inStock: sp.inStock === "true",
-      sort: typeof sp.sort === "string"
-        ? (sp.sort as "featured" | "newest" | "price_asc" | "price_desc" | "name_asc")
-        : "featured",
-    }),
-  ]);
+  if (!staticCat && !dbCat) notFound();
+
+  const title = staticCat?.name ?? dbCat?.name ?? "Collection";
+  const description = staticCat?.description ?? dbCat?.description ?? "";
+  const productsRes = dbCat ? await getProducts({ category: slug, limit: 24 }) : { items: [] };
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-10">
       <Breadcrumb
         items={[
           { label: "Home", href: "/" },
-          { label: "Categories", href: "/categories" },
-          { label: category.name },
+          { label: "Collections", href: "/categories" },
+          { label: title },
         ]}
       />
-      <div className="mt-5 mb-8 space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{category.name}</h1>
-        <p className="max-w-2xl text-sm text-ink-secondary">{category.description}</p>
+
+      <div className="mt-6 flex flex-col justify-between gap-6 border-b border-border pb-8 lg:flex-row lg:items-end">
+        <div className="max-w-2xl space-y-3">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+            Imported Collection
+          </p>
+          <h1 className="font-serif text-4xl font-medium tracking-tight text-ink sm:text-5xl">
+            {title}
+          </h1>
+          <p className="text-sm leading-relaxed text-ink-secondary">{description}</p>
+        </div>
+        <Link
+          href={`/contact?type=quote&category=${encodeURIComponent(title)}`}
+          className="inline-flex h-11 shrink-0 items-center gap-2 bg-ink px-6 text-xs font-medium uppercase tracking-[0.12em] text-ink-inverse hover:bg-accent transition-colors"
+        >
+          Request Category Quote <ArrowRight className="h-4 w-4" />
+        </Link>
       </div>
 
-      <Suspense fallback={<div className="h-16 border-y border-border" />}>
-        <CatalogFilters
-          categories={categoriesRes.items}
-          totalCount={productsRes.meta.total}
-          hideCategoryFilter
-        />
-      </Suspense>
+      {/* Subcategory chips */}
+      {staticCat && (
+        <div className="mt-6 flex flex-wrap gap-2">
+          {staticCat.subcategories.map((sub) => (
+            <Link
+              key={sub}
+              href={`/contact?type=quote&category=${encodeURIComponent(title)}&product=${encodeURIComponent(sub)}`}
+              className="border border-border-strong bg-surface px-3.5 py-1.5 text-xs text-ink-secondary hover:border-ink hover:text-ink transition-colors"
+            >
+              {sub}
+            </Link>
+          ))}
+        </div>
+      )}
 
       {productsRes.items.length > 0 ? (
-        <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
+        <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {productsRes.items.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
@@ -80,10 +98,10 @@ export default async function CategoryDetailPage({
       ) : (
         <div className="mt-10">
           <EmptyState
-            title="No products in this category yet"
-            description="Check back soon or browse our full collection."
-            actionLabel="View All Products"
-            actionHref="/shop"
+            title={`Enquire directly for ${title}`}
+            description="Our live digital catalogue for this category is being curated. Share your design references or requirements and our team will send tailored factory options."
+            actionLabel="Request a Quote"
+            actionHref={`/contact?type=quote&category=${encodeURIComponent(title)}`}
           />
         </div>
       )}

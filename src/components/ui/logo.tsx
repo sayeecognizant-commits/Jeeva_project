@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Placeholder COREF architectural monogram + wordmark.
- * Replace with final supplied brand SVGs inside `/public/brand/` when ready.
+ * Refined architectural monogram & serif wordmark for COREF.
+ * Replace with final supplied brand SVG inside `/public/brand/` if needed.
  */
 export function CorefLogo({
   className,
@@ -35,21 +35,18 @@ export function CorefLogo({
             y="2"
             width="20"
             height="20"
-            rx="1.5"
             stroke="currentColor"
-            strokeWidth="1.75"
+            strokeWidth="1.25"
           />
-          <rect x="6.5" y="6.5" width="7" height="11" fill="currentColor" />
-          <rect
-            x="15.5"
-            y="6.5"
-            width="2"
-            height="5"
-            fill={inverted ? "#C9A673" : "#8C6A3F"}
+          <path
+            d="M15.5 7.5H8.5V16.5H15.5"
+            stroke="currentColor"
+            strokeWidth="1.5"
           />
+          <rect x="13" y="10.75" width="3" height="2.5" fill="#B69A70" />
         </svg>
       )}
-      <span className="text-[15px] font-semibold tracking-[0.24em] leading-none">
+      <span className="font-serif text-[20px] font-semibold tracking-[0.26em] leading-none">
         COREF
       </span>
     </span>

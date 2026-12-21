@@ -32,7 +32,7 @@ export default async function SearchPage({
             type="search"
             name="q"
             defaultValue={query}
-            placeholder="Search products, series, or SKU..."
+            placeholder="Search chandeliers, marble tables, sofas, kitchens, or product code..."
             className="h-11 flex-1 rounded-[2px] border border-border-strong bg-surface px-4 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
           <button
@@ -62,11 +62,11 @@ export default async function SearchPage({
           title={query ? "No products matched your search" : "Enter a keyword to search"}
           description={
             query
-              ? "Try broader terms like 'desk mat', 'charger', 'sleeve', or browse all categories."
-              : "Search by product name, series (Monolith, Transit, Studio), or SKU."
+              ? "Try broader terms like 'chandelier', 'marble table', 'sofa', 'kitchen', or browse all collections."
+              : "Search by product name, category, architectural finish, or product code."
           }
-          actionLabel="Browse All Products"
-          actionHref="/shop"
+          actionLabel="Browse Collections"
+          actionHref="/categories"
         />
       )}
     </div>

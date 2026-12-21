@@ -46,6 +46,7 @@ export default async function ProductDetailPage({
   });
   const related = relatedRes.items.filter((p) => p.id !== product.id).slice(0, 4);
 
+  // Clean Product JSON-LD without fabricating unverified price/stock claims
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -54,19 +55,11 @@ export default async function ProductDetailPage({
     description: product.shortDescription || product.description,
     image: product.images.map((i) => i.url),
     brand: { "@type": "Brand", name: SITE_CONFIG.name },
-    offers: {
-      "@type": "Offer",
-      url: `${SITE_CONFIG.url}/products/${product.slug}`,
-      priceCurrency: "INR",
-      price: (product.pricePaise / 100).toFixed(2),
-      availability: product.inStock
-        ? "https://schema.org/InStock"
-        : "https://schema.org/OutOfStock",
-    },
+    category: product.categoryName ?? undefined,
   };
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -75,7 +68,7 @@ export default async function ProductDetailPage({
       <Breadcrumb
         items={[
           { label: "Home", href: "/" },
-          { label: "Shop", href: "/shop" },
+          { label: "Collections", href: "/categories" },
           ...(product.categoryName && product.categorySlug
             ? [{ label: product.categoryName, href: `/categories/${product.categorySlug}` }]
             : []),
@@ -89,10 +82,13 @@ export default async function ProductDetailPage({
 
       {related.length > 0 && (
         <section className="mt-20 border-t border-border pt-14">
-          <h2 className="text-xl font-semibold tracking-tight text-ink">
-            Pair it with
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+            Curated Pairings
+          </p>
+          <h2 className="mt-1 font-serif text-3xl font-medium tracking-tight text-ink">
+            Related Pieces
           </h2>
-          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
+          <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {related.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

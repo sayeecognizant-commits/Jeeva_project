@@ -7,10 +7,10 @@ export function AnnouncementBar({ text }: { text?: string }) {
 
   return (
     <div className="bg-surface-inverse text-ink-inverse">
-      <div className="mx-auto flex h-9 max-w-[1400px] items-center justify-center px-4 text-center">
+      <div className="mx-auto flex h-9 max-w-[1440px] items-center justify-center px-4 text-center">
         <Link
-          href="/shop"
-          className="text-[11px] font-medium tracking-[0.06em] text-ink-inverse/90 hover:text-ink-inverse transition-colors"
+          href="/china-imports"
+          className="text-[11px] font-medium tracking-[0.08em] text-ink-inverse/85 hover:text-accent transition-colors truncate"
         >
           {message}
         </Link>

@@ -1,293 +1,259 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, ShieldCheck, Truck, Cpu, Sparkles, Database } from "lucide-react";
-import { getCategories, getProducts } from "@/services/catalog.service";
+import {
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  Compass,
+  Globe2,
+  Layers,
+  MessageCircle,
+  PackageCheck,
+  Ship,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import { SHOWROOM_CATEGORIES, buildWhatsAppUrl } from "@/config/site";
+import { getProducts } from "@/services/catalog.service";
 import { ProductCard } from "@/components/storefront/product-card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/states";
 import { NewsletterForm } from "@/components/layout/footer";
 
 export const dynamic = "force-dynamic";
 
-const COLLECTIONS = [
+const WHY_CHOOSE_US = [
   {
-    tag: "Monolith",
-    title: "Monolith Series",
-    description: "Machined aluminum stands, acoustic wool mats, and weighted docks for permanent desks.",
-    image: "/images/mono-felt-desk-mat.jpg",
+    icon: Ship,
+    title: "Direct China Imports",
+    description:
+      "We source straight from vetted factories across China's premier furniture and lighting hubs, eliminating unnecessary middlemen.",
   },
   {
-    tag: "Transit",
-    title: "Transit Series",
-    description: "BIS-certified GaN power and recycled Cordura sleeves engineered for hybrid workdays.",
-    image: "/images/vault-tech-organizer.jpg",
+    icon: Sparkles,
+    title: "Premium International Designs",
+    description:
+      "Curated contemporary and luxury collections shaped by global architectural trends in lighting, seating, marble, and cabinetry.",
   },
   {
-    tag: "Studio",
-    title: "Studio Series",
-    description: "High-CRI asymmetric lighting and solid American walnut touchpoints for long sessions.",
-    image: "/images/luma-monitor-light.jpg",
+    icon: Globe2,
+    title: "Competitive Import Pricing",
+    description:
+      "Direct factory procurement enables compelling value on residential, commercial, and large-volume project orders.",
+  },
+  {
+    icon: Layers,
+    title: "Wide Product Selection",
+    description:
+      "From crystal chandeliers and modular sofas to custom kitchens, architectural stone cladding, and door hardware under one roof.",
+  },
+  {
+    icon: PackageCheck,
+    title: "Bulk & Project-Based Orders",
+    description:
+      "Consolidated container sourcing, finish coordination, and flexible supply tailored to villas, hotels, and multi-unit developments.",
+  },
+  {
+    icon: Users,
+    title: "Architect & Designer Support",
+    description:
+      "Dedicated quotation assistance, finish reference sharing, and custom sizing coordination for studios and builders.",
   },
 ];
 
-// Clearly labelled sample content for layout preview only.
-const SAMPLE_TESTIMONIALS = [
+const IMPORT_STEPS = [
   {
-    quote:
-      "The aluminum stand feels machined to a fraction of a millimetre. Cleared half my desk clutter on day one.",
-    author: "Rohan K.",
-    city: "Bengaluru",
-    role: "Product Designer",
+    num: "01",
+    title: "Discover Products",
+    description:
+      "Browse our curated architectural, lighting, and furniture categories or share your design references and BOQ.",
   },
   {
-    quote:
-      "Finally a 100W GaN charger with proper Indian pins that doesn't sag out of wall sockets during travel.",
-    author: "Ananya M.",
-    city: "Mumbai",
-    role: "Staff Engineer",
+    num: "02",
+    title: "Select Designs",
+    description:
+      "Finalize styles, dimensions, finishes, and quantities with our sourcing specialists for your space or project.",
   },
   {
-    quote:
-      "Quiet acoustics on the felt mat and glare-free light from the monitor bar. Thoughtfully packed and delivered fast.",
-    author: "Vikram S.",
-    city: "Hyderabad",
-    role: "Creative Director",
+    num: "03",
+    title: "Direct Factory Sourcing",
+    description:
+      "We procure directly from specialist manufacturers in China matching your approved specifications and budget.",
   },
+  {
+    num: "04",
+    title: "Quality Inspection & Shipping",
+    description:
+      "Goods undergo pre-dispatch inspection, protective export crating, consolidation, and sea or air freight handling.",
+  },
+  {
+    num: "05",
+    title: "Delivery in India",
+    description:
+      "Customs clearance coordination and reliable delivery to your residence, showroom, or project site across India.",
+  },
+];
+
+const PROJECT_INSPIRATIONS = [
+  {
+    title: "Boutique Hospitality Lobbies",
+    sector: "Hotels & Resorts",
+    description: "Monumental chandeliers, fluted stone cladding, and sculptural lounge seating.",
+    image: "/images/showroom/project-hotel-lobby.jpg",
+    span: "lg:col-span-7",
+  },
+  {
+    title: "Contemporary Private Villas",
+    sector: "Luxury Residential",
+    description: "Open-plan living suites uniting modular sofas, marble dining, and linear lighting.",
+    image: "/images/showroom/project-villa-living.jpg",
+    span: "lg:col-span-5",
+  },
+  {
+    title: "Architectural Kitchens & Dining",
+    sector: "Custom Interiors",
+    description: "Waterfall stone islands, matte cabinetry, and tailored dining environments.",
+    image: "/images/showroom/cat-kitchens.jpg",
+    span: "lg:col-span-5",
+  },
+  {
+    title: "Signature Dining & Executive Spaces",
+    sector: "Commercial & Residential",
+    description: "Sculptural Calacatta dining tables paired with refined architectural seating.",
+    image: "/images/showroom/cat-tables.jpg",
+    span: "lg:col-span-7",
+  },
+];
+
+const TARGET_PARTNERS = [
+  "Architects",
+  "Interior Designers",
+  "Builders & Developers",
+  "Hotels & Resorts",
+  "Commercial Spaces",
+  "Real Estate Developers",
+  "Luxury Homeowners",
+  "Dealers & Distributors",
 ];
 
 export default async function HomePage() {
-  const [categoriesRes, bestSellersRes, newArrivalsRes] = await Promise.all([
-    getCategories(),
-    getProducts({ bestSeller: true, limit: 4 }),
-    getProducts({ newArrival: true, limit: 4 }),
-  ]);
-
-  const dbConnected = categoriesRes.configured;
-  const categories = categoriesRes.items.slice(0, 6);
-  const bestSellers = bestSellersRes.items;
-  const newArrivals = newArrivalsRes.items;
+  const featuredRes = await getProducts({ limit: 8, sort: "featured" });
+  const featuredProducts = featuredRes.items;
 
   return (
     <div>
-      {/* 1. Hero Section */}
-      <section className="border-b border-border bg-canvas">
-        <div className="mx-auto grid max-w-[1400px] grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
-          <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 border border-border-strong bg-surface px-3 py-1">
+      {/* 1. Full-Width Luxury Interior Hero Banner */}
+      <section className="relative min-h-[78vh] w-full overflow-hidden bg-surface-inverse text-ink-inverse flex items-end">
+        <Image
+          src="/images/showroom/hero-interior.jpg"
+          alt="Luxury contemporary living room with sculptural chandelier, marble coffee table, and curved ivory sectional sofa"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink/88 via-ink/45 to-ink/25" />
+
+        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10 lg:py-24">
+          <div className="max-w-3xl space-y-6 animate-fade-up">
+            <div className="inline-flex items-center gap-2.5 border border-accent/60 bg-ink/45 px-3.5 py-1.5 backdrop-blur-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-secondary">
-                Workspace Hardware · Designed in India
+              <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-inverse/95">
+                International Designs · Direct Imports from China to India
               </span>
             </div>
-            <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-5xl lg:text-[56px]">
-              Precision objects for focused work.
-            </h1>
-            <p className="max-w-lg text-base leading-relaxed text-ink-secondary">
-              Architectural desk systems, BIS-certified GaN charging, and tactile carry
-              essentials built from anodized aluminum, Merino wool felt, and recycled Cordura.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link href="/shop">
-                <Button variant="primary" size="lg">
-                  Explore Collection
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/categories">
-                <Button variant="outline" size="lg">
-                  Browse Categories
-                </Button>
-              </Link>
-            </div>
-            <dl className="grid grid-cols-3 gap-4 border-t border-border pt-6 text-xs">
-              <div>
-                <dt className="font-mono uppercase tracking-[0.1em] text-ink-muted">Shipping</dt>
-                <dd className="mt-1 font-medium text-ink">Directly Import from China</dd>
-              </div>
-              <div>
-                <dt className="font-mono uppercase tracking-[0.1em] text-ink-muted">Warranty</dt>
-                <dd className="mt-1 font-medium text-ink">12 Months</dd>
-              </div>
-              <div>
-                <dt className="font-mono uppercase tracking-[0.1em] text-ink-muted">Pricing</dt>
-                <dd className="mt-1 font-medium text-ink">INR · GST Incl.</dd>
-              </div>
-            </dl>
-          </div>
 
-          <div className="lg:col-span-6">
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px] border border-border bg-surface lg:aspect-[5/4]">
-              <Image
-                src="/images/hero-workspace.jpg"
-                alt="Direct shipping from China to India"
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-contain p-4"
-              />
+            <h1 className="font-serif text-4xl font-medium leading-[1.06] tracking-[-0.01em] text-ink-inverse sm:text-6xl lg:text-[68px]">
+              Redefining Spaces Through Global Design.
+            </h1>
+
+            <p className="max-w-xl text-base leading-relaxed text-ink-inverse/85 sm:text-lg">
+              Discover exceptional architectural products, luxury furniture and contemporary
+              interior solutions, directly sourced from leading manufacturers in China and
+              brought to India.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <Link
+                href="/shop"
+                className="inline-flex h-12 items-center justify-center gap-2 bg-accent px-7 text-xs font-medium uppercase tracking-[0.14em] text-ink hover:bg-ink-inverse transition-colors"
+              >
+                Explore Collection
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/contact?type=quote"
+                className="inline-flex h-12 items-center justify-center gap-2 border border-ink-inverse/60 bg-ink/35 px-7 text-xs font-medium uppercase tracking-[0.14em] text-ink-inverse backdrop-blur-sm hover:bg-ink-inverse hover:text-ink transition-colors"
+              >
+                Request a Quote
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Setup notice when Supabase credentials are not yet configured */}
-      {!dbConnected && (
-        <section className="border-b border-border bg-accent-soft/70">
-          <div className="mx-auto flex max-w-[1400px] flex-col items-start justify-between gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-            <div className="flex items-start gap-3">
-              <Database className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-              <p className="text-xs leading-relaxed text-ink">
-                <strong>Database connection pending:</strong> Catalogue data is never hardcoded.
-                Connect your Supabase project in <code className="font-mono">.env.local</code> and
-                run the migrations plus <code className="font-mono">supabase/seed.sql</code> to
-                populate live categories and products.
+      {/* Positioning Ribbon */}
+      <section className="border-b border-border bg-surface">
+        <div className="mx-auto grid max-w-[1440px] grid-cols-2 divide-x divide-border px-4 text-center sm:grid-cols-4 sm:px-6 lg:px-10">
+          {[
+            "Direct Factory Sourcing from China",
+            "Exclusive Designs for Modern Living",
+            "Residential & Commercial Supply",
+            "Competitive Import Pricing",
+          ].map((item) => (
+            <div key={item} className="px-3 py-5">
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-secondary sm:text-[11px]">
+                {item}
               </p>
             </div>
-            <Link
-              href="/about"
-              className="shrink-0 font-mono text-[11px] uppercase tracking-[0.1em] text-accent underline underline-offset-4"
-            >
-              View Architecture
-            </Link>
-          </div>
-        </section>
-      )}
+          ))}
+        </div>
+      </section>
 
-      {/* 2. Featured Categories */}
-      <section className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="flex items-end justify-between gap-4 border-b border-border pb-5">
+      {/* 2. Featured Product Categories (All 7 Showroom Categories) */}
+      <section className="mx-auto max-w-[1440px] px-4 py-20 sm:px-6 lg:px-10 lg:py-24">
+        <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
-              Index 01
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+              Collections · 01
             </p>
-            <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-              Featured Categories
+            <h2 className="mt-2 font-serif text-3xl font-medium tracking-tight text-ink sm:text-5xl">
+              Curated Product Categories
             </h2>
           </div>
           <Link
             href="/categories"
-            className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.08em] text-ink hover:text-accent transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-ink hover:text-accent transition-colors shrink-0"
           >
-            All Categories <ArrowRight className="h-3.5 w-3.5" />
+            View All 7 Categories <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        {categories.length > 0 ? (
-          <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6">
-            {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                href={`/categories/${cat.slug}`}
-                className="group relative flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-[2px] border border-border bg-surface-subtle p-5"
-              >
-                {cat.imageUrl && (
-                  <Image
-                    src={cat.imageUrl}
-                    alt={cat.name}
-                    fill
-                    sizes="(max-width: 768px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                  />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/25 to-transparent" />
-                <div className="relative z-10 text-ink-inverse">
-                  <h3 className="text-base font-semibold tracking-tight sm:text-lg">
-                    {cat.name}
-                  </h3>
-                  <span className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.1em] text-ink-inverse/80 group-hover:text-ink-inverse">
-                    Explore <ArrowRight className="h-3 w-3" />
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-8">
-            <EmptyState
-              title="No categories loaded yet"
-              description="Once Supabase migrations and seed data are applied, your active storefront categories will appear here dynamically."
-              actionLabel="Browse Shop"
-              actionHref="/shop"
-            />
-          </div>
-        )}
-      </section>
-
-      {/* 3. Best-Selling Products */}
-      <section className="border-y border-border bg-surface">
-        <div className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-          <div className="flex items-end justify-between gap-4 border-b border-border pb-5">
-            <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
-                Index 02
-              </p>
-              <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-                Best Sellers
-              </h2>
-            </div>
+        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {SHOWROOM_CATEGORIES.map((cat, idx) => (
             <Link
-              href="/shop?sort=featured"
-              className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.08em] text-ink hover:text-accent transition-colors shrink-0"
+              key={cat.slug}
+              href={`/categories/${cat.slug}`}
+              className={`group relative flex aspect-[3/4] flex-col justify-end overflow-hidden border border-border bg-surface-subtle p-6 ${
+                idx === 0 ? "sm:col-span-2 lg:col-span-2 lg:aspect-[16/10]" : "lg:aspect-[3/4]"
+              }`}
             >
-              View All <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          {bestSellers.length > 0 ? (
-            <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
-              {bestSellers.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-8">
-              <EmptyState
-                title="Best-selling products load from PostgreSQL"
-                description="Mark products as best sellers in the Admin Dashboard (or run supabase/seed.sql) to feature them here."
-                actionLabel="Open Admin"
-                actionHref="/admin/products"
+              <Image
+                src={cat.image}
+                alt={`${cat.name} — imported luxury interior collection`}
+                fill
+                sizes={idx === 0 ? "(max-width: 1024px) 100vw, 50vw" : "(max-width: 640px) 100vw, 25vw"}
+                className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
               />
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 4. Featured Collections */}
-      <section className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="border-b border-border pb-5">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
-            Index 03
-          </p>
-          <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            Curated Series
-          </h2>
-        </div>
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {COLLECTIONS.map((col) => (
-            <Link
-              key={col.tag}
-              href={`/shop?collection=${encodeURIComponent(col.tag)}`}
-              className="group flex flex-col overflow-hidden rounded-[2px] border border-border bg-surface transition-colors hover:border-border-strong"
-            >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-subtle">
-                <Image
-                  src={col.image}
-                  alt={col.title}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 33vw"
-                  className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                />
-              </div>
-              <div className="flex flex-1 flex-col justify-between p-6">
-                <div>
-                  <h3 className="text-lg font-semibold text-ink">{col.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                    {col.description}
-                  </p>
-                </div>
-                <span className="mt-5 inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink group-hover:text-accent">
-                  Shop {col.tag} <ArrowRight className="h-3.5 w-3.5" />
+              <div className="absolute inset-0 bg-gradient-to-t from-ink/82 via-ink/20 to-transparent" />
+              <div className="relative z-10 text-ink-inverse">
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
+                  0{idx + 1}
+                </p>
+                <h3 className="mt-1 font-serif text-2xl font-medium tracking-tight">
+                  {cat.shortName}
+                </h3>
+                <span className="mt-2 inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-inverse/85 group-hover:text-accent transition-colors">
+                  Explore <ArrowRight className="h-3 w-3" />
                 </span>
               </div>
             </Link>
@@ -295,150 +261,309 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 5. Promotional Banner */}
-      <section className="border-y border-border bg-surface-inverse text-ink-inverse">
-        <div className="mx-auto grid max-w-[1400px] grid-cols-1 items-center gap-8 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8">
-          <div className="lg:col-span-8 space-y-3">
-            <Badge variant="outline" className="border-ink-inverse/30 text-ink-inverse/90">
-              First Order Dispatch
-            </Badge>
-            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              Save 10% on your first workspace upgrade with code{" "}
-              <span className="font-mono text-[#D6B484]">COREF10</span>
-            </h2>
-            <p className="max-w-xl text-sm text-ink-inverse/75">
-              Valid on orders above ₹1,999 (up to ₹750 off). Every price shown is inclusive of
-              GST, with complimentary express delivery across India above ₹2,999.
-            </p>
-          </div>
-          <div className="lg:col-span-4 lg:text-right">
-            <Link href="/shop">
-              <Button variant="accent" size="lg">
-                Shop Now <ArrowRight className="h-4 w-4" />
-              </Button>
+      {/* 3. Trending & Featured Products (Enquiry-Driven, Zero Fabricated Prices) */}
+      <section className="border-y border-border bg-surface">
+        <div className="mx-auto max-w-[1440px] px-4 py-20 sm:px-6 lg:px-10 lg:py-24">
+          <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+                Showroom Selection · 02
+              </p>
+              <h2 className="mt-2 font-serif text-3xl font-medium tracking-tight text-ink sm:text-5xl">
+                Featured Architectural Pieces
+              </h2>
+              <p className="mt-2 max-w-xl text-sm text-ink-secondary">
+                All pieces are quoted directly based on dimensions, finishes, and order volume —
+                no inflated showroom markups.
+              </p>
+            </div>
+            <Link
+              href="/shop"
+              className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-ink hover:text-accent transition-colors shrink-0"
+            >
+              Browse Full Catalogue <ArrowRight className="h-3.5 w-3.5" />
             </Link>
+          </div>
+
+          {featuredProducts.length > 0 ? (
+            <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {featuredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-10">
+              <EmptyState
+                title="Showroom catalogue is ready to populate"
+                description="Add your chandeliers, furniture, kitchens, and architectural products from the Admin Dashboard (or run supabase/migrations/0005_architecture_showroom_seed.sql) to display them dynamically here."
+                actionLabel="Open Admin Products"
+                actionHref="/admin/products"
+              />
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 4. About Our Business — Direct China-to-India Sourcing */}
+      <section className="mx-auto max-w-[1440px] px-4 py-20 sm:px-6 lg:px-10 lg:py-24">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
+          <div className="lg:col-span-6 space-y-6">
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+              Direct Sourcing Model · 03
+            </p>
+            <h2 className="font-serif text-3xl font-medium leading-[1.12] text-ink sm:text-5xl">
+              From Specialist Factories in China to Landmark Spaces in India.
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
+              COREF operates as a dedicated architectural products and luxury furniture sourcing
+              partner—not a conventional retail store. We connect Indian architects, designers,
+              developers, hotels, and discerning homeowners directly with leading manufacturers
+              across China.
+            </p>
+            <p className="text-sm leading-relaxed text-ink-secondary">
+              Every specification is curated around international design standards, finish
+              harmony, project schedules, and import logistics—bringing global trends directly to
+              your doorstep in India.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link
+                href="/china-imports"
+                className="inline-flex h-11 items-center gap-2 bg-ink px-6 text-xs font-medium uppercase tracking-[0.12em] text-ink-inverse hover:bg-accent transition-colors"
+              >
+                Explore China Imports
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/about"
+                className="inline-flex h-11 items-center gap-2 border border-border-strong px-6 text-xs font-medium uppercase tracking-[0.12em] text-ink hover:border-ink transition-colors"
+              >
+                About COREF
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6">
+            <div className="relative aspect-[16/10] w-full overflow-hidden border border-border bg-surface p-6">
+              <Image
+                src="/images/hero-shipping.jpg"
+                alt="Direct shipping route from manufacturers in China to India"
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-contain p-6"
+              />
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 6. New Arrivals */}
-      <section className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="flex items-end justify-between gap-4 border-b border-border pb-5">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
-              Index 04
+      {/* 5. Why Choose Us */}
+      <section className="border-y border-border bg-surface-subtle/70">
+        <div className="mx-auto max-w-[1440px] px-4 py-20 sm:px-6 lg:px-10 lg:py-24">
+          <div className="max-w-2xl">
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+              Why Partner With COREF · 04
             </p>
-            <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-              New Arrivals
+            <h2 className="mt-2 font-serif text-3xl font-medium tracking-tight text-ink sm:text-5xl">
+              Built for Design Excellence &amp; Commercial Reliability
+            </h2>
+          </div>
+
+          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {WHY_CHOOSE_US.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="border border-border bg-surface p-7 space-y-3"
+                >
+                  <Icon className="h-5 w-5 text-accent" strokeWidth={1.6} />
+                  <h3 className="font-serif text-2xl font-medium text-ink">{item.title}</h3>
+                  <p className="text-sm leading-relaxed text-ink-secondary">
+                    {item.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Our Import Process */}
+      <section className="mx-auto max-w-[1440px] px-4 py-20 sm:px-6 lg:px-10 lg:py-24">
+        <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+              How It Works · 05
+            </p>
+            <h2 className="mt-2 font-serif text-3xl font-medium tracking-tight text-ink sm:text-5xl">
+              Our Import Process
             </h2>
           </div>
           <Link
-            href="/shop?sort=newest"
-            className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.08em] text-ink hover:text-accent transition-colors shrink-0"
+            href="/china-imports"
+            className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-ink hover:text-accent shrink-0"
           >
-            See Latest <ArrowRight className="h-3.5 w-3.5" />
+            Detailed Sourcing Guide <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        {newArrivals.length > 0 ? (
-          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
-            {newArrivals.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        ) : (
-          <div className="mt-8">
-            <EmptyState
-              title="No new arrivals published yet"
-              description="Newly released products marked as New Arrivals in PostgreSQL will display automatically here."
-              actionLabel="Browse Catalogue"
-              actionHref="/shop"
-            />
-          </div>
-        )}
-      </section>
-
-      {/* 7. Brand Pillars */}
-      <section className="border-y border-border bg-surface-subtle/60">
-        <div className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
-            <div className="space-y-2.5">
-              <Cpu className="h-5 w-5 text-accent" strokeWidth={1.6} />
-              <h3 className="text-sm font-semibold text-ink">Engineered Tolerances</h3>
-              <p className="text-sm leading-relaxed text-ink-secondary">
-                Bead-blasted aluminum, reinforced polymers, and BIS-certified power electronics.
-              </p>
-            </div>
-            <div className="space-y-2.5">
-              <Truck className="h-5 w-5 text-accent" strokeWidth={1.6} />
-              <h3 className="text-sm font-semibold text-ink">Pan-India Express</h3>
-              <p className="text-sm leading-relaxed text-ink-secondary">
-                Dispatched within 24–48 business hours with full tracking to 19,000+ PIN codes.
-              </p>
-            </div>
-            <div className="space-y-2.5">
-              <ShieldCheck className="h-5 w-5 text-accent" strokeWidth={1.6} />
-              <h3 className="text-sm font-semibold text-ink">Verified Razorpay Checkout</h3>
-              <p className="text-sm leading-relaxed text-ink-secondary">
-                UPI, Cards, Netbanking, and Wallets with server-side signature verification.
-              </p>
-            </div>
-            <div className="space-y-2.5">
-              <Sparkles className="h-5 w-5 text-accent" strokeWidth={1.6} />
-              <h3 className="text-sm font-semibold text-ink">Built to Last</h3>
-              <p className="text-sm leading-relaxed text-ink-secondary">
-                Replaceable components, plastic-free packaging, and straightforward 1-year warranty.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 8. Testimonials (Explicitly labelled sample content) */}
-      <section className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
-              Community Notes
-            </p>
-            <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink">
-              In Everyday Studios
-            </h2>
-          </div>
-          <Badge variant="outline">Sample Content — Replace with Verified Reviews</Badge>
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {SAMPLE_TESTIMONIALS.map((t) => (
-            <figure
-              key={t.author}
-              className="flex flex-col justify-between rounded-[2px] border border-border bg-surface p-6"
+        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-5">
+          {IMPORT_STEPS.map((step) => (
+            <div
+              key={step.num}
+              className="flex flex-col border-t-2 border-border-strong pt-5 hover:border-accent transition-colors"
             >
-              <blockquote className="text-sm leading-relaxed text-ink">
-                &ldquo;{t.quote}&rdquo;
-              </blockquote>
-              <figcaption className="mt-6 border-t border-border pt-4 text-xs">
-                <p className="font-semibold text-ink">{t.author}</p>
-                <p className="mt-0.5 text-ink-muted">
-                  {t.role} · {t.city}
-                </p>
-              </figcaption>
-            </figure>
+              <span className="font-mono text-xs font-semibold text-accent">{step.num}</span>
+              <h3 className="mt-3 font-serif text-xl font-medium text-ink">{step.title}</h3>
+              <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+                {step.description}
+              </p>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* 9. Newsletter Subscription */}
+      {/* 7. Projects & Inspirations */}
+      <section className="border-y border-border bg-surface">
+        <div className="mx-auto max-w-[1440px] px-4 py-20 sm:px-6 lg:px-10 lg:py-24">
+          <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+                Spaces &amp; Applications · 06
+              </p>
+              <h2 className="mt-2 font-serif text-3xl font-medium tracking-tight text-ink sm:text-5xl">
+                Projects &amp; Inspirations
+              </h2>
+            </div>
+            <Link
+              href="/projects"
+              className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-ink hover:text-accent shrink-0"
+            >
+              Explore Inspirations <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-12">
+            {PROJECT_INSPIRATIONS.map((proj) => (
+              <Link
+                key={proj.title}
+                href="/projects"
+                className={`group relative flex aspect-[16/10] flex-col justify-end overflow-hidden border border-border bg-surface-subtle p-7 ${proj.span}`}
+              >
+                <Image
+                  src={proj.image}
+                  alt={proj.title}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/25 to-transparent" />
+                <div className="relative z-10 text-ink-inverse max-w-md">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
+                    {proj.sector}
+                  </p>
+                  <h3 className="mt-1 font-serif text-2xl font-medium sm:text-3xl">
+                    {proj.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-inverse/80">
+                    {proj.description}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 8. B2B & Bulk Enquiry Section */}
+      <section className="bg-surface-inverse text-ink-inverse">
+        <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-12 lg:px-10">
+          <div className="lg:col-span-7 space-y-5">
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+              <Building2 className="h-4 w-4" />
+              Trade, Project &amp; Wholesale Collaboration
+            </div>
+            <h2 className="font-serif text-3xl font-medium leading-[1.12] sm:text-5xl">
+              Transforming Residential &amp; Commercial Spaces Together.
+            </h2>
+            <p className="max-w-2xl text-sm leading-relaxed text-ink-inverse/80 sm:text-base">
+              Share your architectural drawings, BOQ lists, or showroom requirements. We support
+              bulk sourcing, custom finishes, factory coordination, and consolidated India
+              delivery for studios, developers, hotels, and furniture distributors.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {TARGET_PARTNERS.map((role) => (
+                <span
+                  key={role}
+                  className="inline-flex items-center gap-1.5 border border-ink-inverse/20 px-3 py-1.5 text-xs text-ink-inverse/85"
+                >
+                  <CheckCircle2 className="h-3 w-3 text-accent" />
+                  {role}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 flex flex-col gap-3 sm:flex-row lg:flex-col lg:items-end">
+            <Link
+              href="/contact?type=partner"
+              className="inline-flex h-12 w-full sm:w-auto lg:w-64 items-center justify-center gap-2 bg-accent px-7 text-xs font-medium uppercase tracking-[0.14em] text-ink hover:bg-ink-inverse transition-colors"
+            >
+              Partner With Us
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <a
+              href={buildWhatsAppUrl(
+                "Hello COREF, I am reaching out regarding a B2B / project sourcing partnership."
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-12 w-full sm:w-auto lg:w-64 items-center justify-center gap-2 border border-ink-inverse/40 px-7 text-xs font-medium uppercase tracking-[0.14em] text-ink-inverse hover:border-accent hover:text-accent transition-colors"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Chat on WhatsApp
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* 9. Honest Partner Feedback Note (Zero Fabricated Testimonials) */}
+      <section className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10 lg:py-20">
+        <div className="flex flex-col items-center justify-between gap-6 border border-border bg-surface px-8 py-12 text-center md:flex-row md:text-left">
+          <div className="max-w-xl space-y-2">
+            <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
+              <Compass className="h-4 w-4" />
+              Client &amp; Studio Reviews
+            </p>
+            <h2 className="font-serif text-3xl font-medium text-ink">
+              Verified project stories published as deliveries complete.
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-secondary">
+              We publish only genuine client and architect feedback from completed COREF
+              installations. Have you worked with us on a residential or hospitality project?
+            </p>
+          </div>
+          <Link
+            href="/contact?type=general"
+            className="inline-flex h-11 shrink-0 items-center gap-2 border border-border-strong bg-canvas px-6 text-xs font-medium uppercase tracking-[0.12em] text-ink hover:border-ink transition-colors"
+          >
+            Share Your Experience
+          </Link>
+        </div>
+      </section>
+
+      {/* Newsletter / Catalogue Dispatches */}
       <section className="border-t border-border bg-surface">
         <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6 lg:py-20">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
-            Dispatches
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+            Showroom Dispatches
           </p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            Quiet updates, only when we ship something worth owning.
+          <h2 className="mt-2 font-serif text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+            Receive new imported collections &amp; lookbooks.
           </h2>
           <p className="mt-3 text-sm text-ink-secondary">
-            Early access to small-batch finishes, desk setup notes, and hardware restocks.
+            Seasonal releases across lighting, furniture, modular kitchens, and architectural
+            finishes—straight to your studio inbox.
           </p>
           <div className="mt-7">
             <NewsletterForm variant="section" />

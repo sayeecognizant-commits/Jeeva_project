@@ -10,8 +10,9 @@ import { Button } from "@/components/ui/button";
 import { productQuerySchema } from "@/validations/catalog";
 
 export const metadata: Metadata = {
-  title: "Shop All Products",
-  description: "Explore the complete COREF catalogue of desk systems, GaN chargers, sleeves, and workspace lighting.",
+  title: "Collections Catalogue — Luxury Furniture, Lighting & Architectural Products",
+  description:
+    "Browse COREF's curated architectural products, chandeliers, designer stools & chairs, marble tables, luxury sofas, modular kitchens, and home décor directly imported from China.",
 };
 
 export const dynamic = "force-dynamic";
@@ -54,16 +55,20 @@ export default async function ShopPage({
   const { items: products, meta } = productsRes;
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Shop" }]} />
+    <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-10">
+      <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Collections" }]} />
 
-      <div className="mt-5 mb-8 space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">
-          {q.collection ? `${q.collection} Series` : "All Products"}
+      <div className="mt-6 mb-8 max-w-3xl space-y-2.5">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+          Direct Import Catalogue
+        </p>
+        <h1 className="font-serif text-4xl font-medium tracking-tight text-ink sm:text-5xl">
+          {q.collection ? `${q.collection} Collection` : "All Collections"}
         </h1>
-        <p className="max-w-2xl text-sm text-ink-secondary">
-          Precision-built workspace essentials designed for calm, focused work across India.
-          Every price is listed in INR inclusive of GST.
+        <p className="text-sm leading-relaxed text-ink-secondary">
+          Explore curated architectural products, chandeliers, furniture, modular kitchens, and
+          home décor sourced directly from leading manufacturers in China. Request a quotation
+          for pricing, finishes, and bulk project quantities.
         </p>
       </div>
 
@@ -73,7 +78,7 @@ export default async function ShopPage({
 
       {products.length > 0 ? (
         <>
-          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
+          <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {products.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -116,18 +121,10 @@ export default async function ShopPage({
       ) : (
         <div className="mt-10">
           <EmptyState
-            title={
-              productsRes.configured
-                ? "No matching products found"
-                : "Connect Supabase to load catalogue"
-            }
-            description={
-              productsRes.configured
-                ? "Try clearing your active filters or searching for a different keyword."
-                : "Add your Supabase keys in .env.local and run the migrations plus seed.sql to populate products dynamically."
-            }
-            actionLabel="Reset Filters"
-            actionHref="/shop"
+            title="No matching catalogue pieces found"
+            description="Try clearing filters or send us your design references for direct factory sourcing from China."
+            actionLabel="Request a Quote"
+            actionHref="/contact?type=quote"
           />
         </div>
       )}

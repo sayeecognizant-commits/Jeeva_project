@@ -315,7 +315,15 @@ export function NewProductForm({ categories }: { categories: CategorySummary[] }
           Pricing (INR) &amp; Media
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="Selling Price (₹)" type="number" required min="0" value={priceRupees} onChange={(e) => setPriceRupees(e.target.value)} />
+          <Input
+            label="Selling Price (₹)"
+            type="number"
+            required
+            min="0"
+            value={priceRupees}
+            onChange={(e) => setPriceRupees(e.target.value)}
+            hint="Enter 0 for enquiry-only items (shown as Price on Request)."
+          />
           <Input
             label="Original / MRP Price (₹, Optional)"
             type="number"

@@ -66,9 +66,16 @@ export const newsletterSchema = z.object({
 
 export const contactSchema = z.object({
   name: z.string().trim().min(2, "Enter your name.").max(100),
+  companyName: z.string().trim().max(140).optional().default(""),
   email: z.string().trim().email("Enter a valid email address.").toLowerCase(),
   phone: indianPhoneSchema.optional().or(z.literal("")),
-  subject: z.string().trim().min(3, "Enter a subject.").max(140),
+  category: z.string().trim().max(120).optional().default(""),
+  quantity: z.string().trim().max(80).optional().default(""),
+  projectDetails: z.string().trim().max(600).optional().default(""),
+  productName: z.string().trim().max(160).optional().default(""),
+  productCode: z.string().trim().max(80).optional().default(""),
+  enquiryType: z.enum(["general", "quote", "product", "bulk", "partner"]).optional().default("general"),
+  subject: z.string().trim().min(3, "Enter a subject.").max(160).optional(),
   message: z.string().trim().min(10, "Please include at least 10 characters.").max(3000),
 });
 

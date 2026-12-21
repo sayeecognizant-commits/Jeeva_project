@@ -1,16 +1,17 @@
 import type { MetadataRoute } from "next";
-import { SITE_CONFIG } from "@/config/site";
-import { getCategories, getProducts } from "@/services/catalog.service";
+import { SITE_CONFIG, SHOWROOM_CATEGORIES } from "@/config/site";
+import { getProducts } from "@/services/catalog.service";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = SITE_CONFIG.url;
   const staticPaths = [
     "",
+    "/about",
     "/shop",
     "/categories",
-    "/about",
+    "/projects",
+    "/china-imports",
     "/contact",
-    "/track-order",
     "/policies/privacy",
     "/policies/terms",
     "/policies/shipping",
@@ -20,22 +21,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = staticPaths.map((path) => ({
     url: `${base}${path}`,
     changeFrequency: path === "" ? "daily" : "weekly",
-    priority: path === "" ? 1 : 0.7,
+    priority: path === "" ? 1 : 0.8,
   }));
 
-  try {
-    const [{ items: categories }, { items: products }] = await Promise.all([
-      getCategories(),
-      getProducts({ limit: 48 }),
-    ]);
+  for (const cat of SHOWROOM_CATEGORIES) {
+    entries.push({
+      url: `${base}/categories/${cat.slug}`,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    });
+  }
 
-    for (const c of categories) {
-      entries.push({
-        url: `${base}/categories/${c.slug}`,
-        changeFrequency: "weekly",
-        priority: 0.8,
-      });
-    }
+  try {
+    const { items: products } = await getProducts({ limit: 48 });
     for (const p of products) {
       entries.push({
         url: `${base}/products/${p.slug}`,
@@ -45,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       });
     }
   } catch {
-    // Graceful fallback when Supabase isn't connected during initial CI build
+    // Graceful fallback when Supabase isn't reachable during build
   }
 
   return entries;

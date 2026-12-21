@@ -1,71 +1,56 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import Image from "next/image";
-import { Check, Minus, Plus, ShieldCheck, Truck, RotateCcw } from "lucide-react";
-import { formatINR, calculateDiscountPercent } from "@/lib/utils/currency";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { useCart } from "@/hooks/use-cart";
+import { ArrowRight, MessageCircle, Building2, Layers, ShieldCheck } from "lucide-react";
+import { buildWhatsAppUrl } from "@/config/site";
 import { cn } from "@/lib/utils/cn";
 import type { ProductView } from "@/types/domain";
 
+/**
+ * Luxury enquiry-driven product detail experience.
+ * Displays ONLY verified fields present in PostgreSQL (no invented specs, origins, or materials).
+ */
 export function ProductDetailClient({ product }: { product: ProductView }) {
-  const { addItem, isMutating } = useCart();
   const [selectedImageIdx, setSelectedImageIdx] = React.useState(0);
   const [selectedVariantId, setSelectedVariantId] = React.useState<string>(
-    () =>
-      product.variants.find((v) => v.quantityAvailable > 0 || v.allowBackorder)?.id ??
-      product.variants[0]?.id ??
-      ""
+    () => product.variants[0]?.id ?? ""
   );
-  const [quantity, setQuantity] = React.useState(1);
 
   const selectedVariant =
     product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0];
 
-  const activePrice = selectedVariant?.pricePaise ?? product.pricePaise;
-  const activeCompareAt =
-    selectedVariant?.compareAtPricePaise ?? product.compareAtPricePaise;
-  const discountPct = calculateDiscountPercent(activePrice, activeCompareAt);
-
-  const available = selectedVariant
-    ? selectedVariant.allowBackorder
-      ? 20
-      : selectedVariant.quantityAvailable
-    : 0;
-  const inStock = selectedVariant
-    ? selectedVariant.quantityAvailable > 0 || selectedVariant.allowBackorder
-    : false;
-  const isLowStock =
-    selectedVariant &&
-    inStock &&
-    !selectedVariant.allowBackorder &&
-    selectedVariant.quantityAvailable <= selectedVariant.lowStockThreshold;
-
   const activeImage = product.images[selectedImageIdx] ?? product.images[0];
+  const displayCode = selectedVariant?.sku || product.sku;
 
-  const handleAdd = async () => {
-    if (!selectedVariant || !inStock) return;
-    await addItem(selectedVariant.id, quantity);
-  };
+  const enquiryParams = new URLSearchParams({
+    type: "product",
+    product: product.name,
+    code: displayCode,
+    ...(product.categoryName ? { category: product.categoryName } : {}),
+  });
+
+  const whatsAppMsg = `Hello COREF, I would like to enquire about "${product.name}" (Code: ${displayCode}). Please share pricing, lead time, and customization options.`;
+
+  const hasVerifiedSpecs = Object.keys(product.specs).length > 0;
 
   return (
-    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">
       {/* Gallery */}
       <div className="lg:col-span-7 space-y-3">
-        <div className="relative aspect-[4/4] w-full overflow-hidden rounded-[2px] border border-border bg-surface-subtle">
+        <div className="relative aspect-[4/4] w-full overflow-hidden border border-border bg-surface-subtle">
           {activeImage ? (
             <Image
               src={activeImage.url}
-              alt={activeImage.altText}
+              alt={activeImage.altText || product.name}
               fill
               priority
               sizes="(max-width: 1024px) 100vw, 58vw"
               className="object-cover"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center font-mono text-sm tracking-[0.2em] text-ink-muted">
+            <div className="flex h-full w-full items-center justify-center font-serif text-2xl tracking-[0.22em] text-ink-muted">
               COREF
             </div>
           )}
@@ -78,13 +63,15 @@ export function ProductDetailClient({ product }: { product: ProductView }) {
                 type="button"
                 onClick={() => setSelectedImageIdx(idx)}
                 className={cn(
-                  "relative aspect-square overflow-hidden rounded-[2px] border bg-surface-subtle transition-colors cursor-pointer",
-                  idx === selectedImageIdx ? "border-ink" : "border-border hover:border-border-strong"
+                  "relative aspect-square overflow-hidden border bg-surface-subtle transition-colors cursor-pointer",
+                  idx === selectedImageIdx
+                    ? "border-ink"
+                    : "border-border hover:border-border-strong"
                 )}
               >
                 <Image
                   src={img.url}
-                  alt={img.altText}
+                  alt={img.altText || product.name}
                   fill
                   sizes="120px"
                   className="object-cover"
@@ -95,72 +82,56 @@ export function ProductDetailClient({ product }: { product: ProductView }) {
         )}
       </div>
 
-      {/* Details & Purchase Panel */}
-      <div className="lg:col-span-5 space-y-6">
-        <div className="space-y-2 border-b border-border pb-6">
-          <div className="flex items-center gap-2">
-            {product.collectionTag && (
-              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">
-                {product.collectionTag} Series
+      {/* Enquiry & Specification Panel */}
+      <div className="lg:col-span-5 space-y-7">
+        <div className="space-y-3 border-b border-border pb-6">
+          <div className="flex flex-wrap items-center gap-3">
+            {product.categoryName && (
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
+                {product.categoryName}
               </span>
             )}
-            <span className="font-mono text-[11px] text-ink-muted">
-              SKU: {selectedVariant?.sku ?? product.sku}
-            </span>
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            {product.name}
-          </h1>
-          <p className="text-sm leading-relaxed text-ink-secondary">
-            {product.shortDescription}
-          </p>
-
-          <div className="flex flex-wrap items-baseline gap-3 pt-2">
-            <span className="font-mono text-2xl font-semibold tabular-nums text-ink">
-              {formatINR(activePrice)}
-            </span>
-            {activeCompareAt && activeCompareAt > activePrice && (
-              <>
-                <span className="font-mono text-base tabular-nums text-ink-muted line-through">
-                  {formatINR(activeCompareAt)}
-                </span>
-                <Badge variant="accent">Save {discountPct}%</Badge>
-              </>
+            {displayCode && (
+              <span className="font-mono text-[11px] text-ink-muted">
+                Code: {displayCode}
+              </span>
             )}
           </div>
-          <p className="text-xs text-ink-muted">
-            MRP inclusive of {(product.taxRateBps / 100).toFixed(0)}% GST.
+          <h1 className="font-serif text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+            {product.name}
+          </h1>
+          {product.shortDescription && (
+            <p className="text-sm leading-relaxed text-ink-secondary">
+              {product.shortDescription}
+            </p>
+          )}
+          <p className="pt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
+            Price on request · Direct factory import &amp; project quotes
           </p>
         </div>
 
-        {/* Variant selector */}
-        {product.variants.length > 0 && (
+        {/* Options / Variants (if supplied in DB) */}
+        {product.variants.length > 1 && (
           <div className="space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium uppercase tracking-[0.08em] text-ink-secondary">
-                Option
+              <span className="font-medium uppercase tracking-[0.1em] text-ink-secondary">
+                Available Configurations
               </span>
               <span className="font-medium text-ink">{selectedVariant?.title}</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {product.variants.map((variant) => {
-                const variantAvailable = variant.quantityAvailable > 0 || variant.allowBackorder;
                 const isSelected = variant.id === selectedVariant?.id;
                 return (
                   <button
                     key={variant.id}
                     type="button"
-                    onClick={() => {
-                      setSelectedVariantId(variant.id);
-                      setQuantity(1);
-                    }}
+                    onClick={() => setSelectedVariantId(variant.id)}
                     className={cn(
-                      "rounded-[2px] border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer",
+                      "border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer",
                       isSelected
                         ? "border-ink bg-ink text-ink-inverse"
-                        : variantAvailable
-                          ? "border-border-strong bg-surface text-ink hover:border-ink"
-                          : "border-border bg-surface-subtle text-ink-muted line-through"
+                        : "border-border-strong bg-surface text-ink hover:border-ink"
                     )}
                   >
                     {variant.title}
@@ -171,78 +142,46 @@ export function ProductDetailClient({ product }: { product: ProductView }) {
           </div>
         )}
 
-        {/* Stock Status */}
-        <div className="flex items-center gap-2 text-xs">
-          {!inStock ? (
-            <Badge variant="danger">Currently out of stock</Badge>
-          ) : isLowStock ? (
-            <Badge variant="warning">
-              Only {selectedVariant.quantityAvailable} left in stock
-            </Badge>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 font-medium text-success">
-              <Check className="h-3.5 w-3.5" /> In stock — ready to dispatch
-            </span>
-          )}
-        </div>
-
-        {/* Quantity & Add to Cart */}
-        <div className="flex items-stretch gap-3">
-          <div className="inline-flex items-center rounded-[2px] border border-border-strong bg-surface">
-            <button
-              type="button"
-              aria-label="Decrease quantity"
-              disabled={!inStock || quantity <= 1}
-              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="flex h-12 w-10 items-center justify-center text-ink hover:bg-surface-subtle disabled:opacity-40 cursor-pointer"
-            >
-              <Minus className="h-3.5 w-3.5" />
-            </button>
-            <span className="w-10 text-center font-mono text-sm tabular-nums">
-              {quantity}
-            </span>
-            <button
-              type="button"
-              aria-label="Increase quantity"
-              disabled={!inStock || quantity >= Math.min(20, available)}
-              onClick={() => setQuantity((q) => Math.min(20, available, q + 1))}
-              className="flex h-12 w-10 items-center justify-center text-ink hover:bg-surface-subtle disabled:opacity-40 cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          <Button
-            variant="primary"
-            size="lg"
-            className="flex-1"
-            disabled={!inStock}
-            isLoading={isMutating}
-            onClick={() => void handleAdd()}
+        {/* Primary Import & Bulk Enquiry CTAs */}
+        <div className="space-y-3">
+          <Link
+            href={`/contact?${enquiryParams.toString()}`}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 bg-ink px-6 text-xs font-medium uppercase tracking-[0.14em] text-ink-inverse hover:bg-accent transition-colors"
           >
-            {inStock ? `Add to Cart — ${formatINR(activePrice * quantity)}` : "Out of Stock"}
-          </Button>
+            Request Quote / Enquire Now
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <a
+            href={buildWhatsAppUrl(whatsAppMsg)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 border border-border-strong bg-surface px-6 text-xs font-medium uppercase tracking-[0.12em] text-ink hover:border-ink transition-colors"
+          >
+            <MessageCircle className="h-4 w-4 text-accent" />
+            Enquire on WhatsApp
+          </a>
         </div>
 
         {/* Service assurances */}
         <div className="grid grid-cols-1 gap-3 border-y border-border py-5 text-xs text-ink-secondary sm:grid-cols-3">
           <div className="flex items-center gap-2">
-            <Truck className="h-4 w-4 shrink-0 text-accent" />
-            <span>Free ship ₹2,999+</span>
+            <Building2 className="h-4 w-4 shrink-0 text-accent" />
+            <span>B2B &amp; Retail Supply</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Layers className="h-4 w-4 shrink-0 text-accent" />
+            <span>Project Quantities</span>
           </div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 shrink-0 text-accent" />
-            <span>1-Year Warranty</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <RotateCcw className="h-4 w-4 shrink-0 text-accent" />
-            <span>7-Day Returns</span>
+            <span>Pre-Dispatch QC</span>
           </div>
         </div>
 
         {/* Description */}
         {product.description && (
-          <div className="space-y-2">
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
+          <div className="space-y-2.5">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
               Overview
             </h2>
             <p className="text-sm leading-relaxed text-ink-secondary whitespace-pre-line">
@@ -251,11 +190,11 @@ export function ProductDetailClient({ product }: { product: ProductView }) {
           </div>
         )}
 
-        {/* Technical Specifications */}
-        {Object.keys(product.specs).length > 0 && (
-          <div className="space-y-3 pt-2">
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
-              Specifications
+        {/* Specifications — ONLY rendered when actually recorded in PostgreSQL */}
+        {hasVerifiedSpecs ? (
+          <div className="space-y-3 pt-1">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
+              Specifications &amp; Details
             </h2>
             <dl className="divide-y divide-border border-y border-border text-sm">
               {Object.entries(product.specs).map(([key, value]) => (
@@ -265,6 +204,11 @@ export function ProductDetailClient({ product }: { product: ProductView }) {
                 </div>
               ))}
             </dl>
+          </div>
+        ) : (
+          <div className="border border-border bg-surface p-4 text-xs leading-relaxed text-ink-secondary">
+            Detailed dimensions, material finishes, customization possibilities, and lead times
+            are shared upon quotation request to ensure accuracy for your specific project order.
           </div>
         )}
       </div>

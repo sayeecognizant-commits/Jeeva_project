@@ -33,9 +33,9 @@ export default function CartPage() {
         <div className="mt-10">
           <EmptyState
             title="Your cart is empty"
-            description="Browse our collection of machined stands, GaN chargers, and desk systems."
-            actionLabel="Start Shopping"
-            actionHref="/shop"
+            description="Browse our curated architectural lighting, furniture, kitchens, and home décor collections."
+            actionLabel="Explore Collections"
+            actionHref="/categories"
           />
         </div>
       ) : (

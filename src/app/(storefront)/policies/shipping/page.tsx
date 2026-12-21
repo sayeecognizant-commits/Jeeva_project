@@ -1,40 +1,43 @@
 import type { Metadata } from "next";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { SITE_CONFIG } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "Shipping & Delivery Policy",
+  title: "Shipping & Import Delivery Policy",
 };
 
 export default function ShippingPolicyPage() {
   return (
-    <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+    <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-10">
       <Breadcrumb
         items={[{ label: "Home", href: "/" }, { label: "Shipping & Delivery" }]}
       />
-      <h1 className="mt-6 text-3xl font-semibold tracking-tight text-ink">
-        Shipping &amp; Delivery Policy
+      <h1 className="mt-6 font-serif text-4xl font-medium tracking-tight text-ink">
+        Shipping &amp; Import Delivery Policy
       </h1>
       <div className="mt-8 space-y-6 text-sm leading-relaxed text-ink-secondary">
         <section>
-          <h2 className="text-base font-semibold text-ink">1. Dispatch Time</h2>
+          <h2 className="font-serif text-2xl font-medium text-ink">1. Direct Import Timelines</h2>
           <p className="mt-2">
-            Orders confirmed before 2:00 PM IST on business days are dispatched within 24–48
-            hours from our Bengaluru warehouse.
+            Because {SITE_CONFIG.name} sources architectural products, chandeliers, furniture,
+            and modular kitchens directly from manufacturers in China, production and transit
+            timelines depend on customization, factory schedules, and freight mode (sea FCL/LCL
+            or air). Estimated delivery windows are shared transparently in every quotation.
           </p>
         </section>
         <section>
-          <h2 className="text-base font-semibold text-ink">2. Shipping Fees</h2>
+          <h2 className="font-serif text-2xl font-medium text-ink">2. Export Packing &amp; QC</h2>
           <p className="mt-2">
-            Standard shipping across India is complimentary on orders of ₹2,999 or above. Orders
-            below ₹2,999 carry a flat ₹99 shipping fee.
+            Fragile lighting, marble slabs, glass partitions, and cabinetry undergo pre-dispatch
+            inspection and protective export crating before leaving China.
           </p>
         </section>
         <section>
-          <h2 className="text-base font-semibold text-ink">3. Delivery Timelines</h2>
+          <h2 className="font-serif text-2xl font-medium text-ink">3. Customs &amp; India Delivery</h2>
           <p className="mt-2">
-            Metro cities typically receive deliveries in 2–4 business days. Non-metro and remote
-            PIN codes typically receive deliveries in 4–7 business days. Tracking links are sent
-            via email upon dispatch.
+            We coordinate import clearance and pan-India domestic logistics to your residence,
+            showroom, or project site. For urgent schedules or bulk containers, contact{" "}
+            {SITE_CONFIG.supportEmail}.
           </p>
         </section>
       </div>
