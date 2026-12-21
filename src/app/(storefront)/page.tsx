@@ -119,7 +119,7 @@ export default async function HomePage() {
           <div className="lg:col-span-6">
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px] border border-border bg-surface lg:aspect-[5/4]">
               <Image
-                src="/images/hero-shipping.jpg"
+                src="/images/hero-workspace.jpg"
                 alt="Direct shipping from China to India"
                 fill
                 priority
