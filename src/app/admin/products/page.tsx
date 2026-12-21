@@ -6,6 +6,7 @@ import { formatINR } from "@/lib/utils/currency";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
+import { DeleteProductButton } from "./delete-product-button";
 
 export const dynamic = "force-dynamic";
 
@@ -109,12 +110,15 @@ export default async function AdminProductsPage() {
                       </Badge>
                     </td>
                     <td className="px-5 py-3 text-right">
-                      <Link
-                        href={`/products/${p.slug}`}
-                        className="text-xs font-medium text-accent hover:underline"
-                      >
-                        View
-                      </Link>
+                      <div className="inline-flex items-center justify-end gap-4">
+                        <Link
+                          href={`/products/${p.slug}`}
+                          className="text-xs font-medium text-accent hover:underline"
+                        >
+                          View
+                        </Link>
+                        <DeleteProductButton productId={p.id} productName={p.name} />
+                      </div>
                     </td>
                   </tr>
                 );
